@@ -84,7 +84,7 @@ function ClaimItem({ r, index, total }: { r: ClaimResult; index: number; total: 
             note={
               g.guard.rule === "prd5"
                 ? `Fails only if it drops more than ${g.guard.limit}${unit(g.guard.metric)} and the whole interval sits below 0.`
-                : `Fails only if the whole interval is past −${g.guard.limit}${unit(g.guard.metric)}.`
+                : `Fails only if the whole interval is at or ${g.guard.metric.better === "lower" ? `above +${g.guard.limit}` : `below −${g.guard.limit}`}${unit(g.guard.metric)}.`
             }
             value={g.effect ? guardText(g.effect, g.guard.metric, g.guard.limit).est : "no data"}
             sub={g.effect ? `95% CI ${guardText(g.effect, g.guard.metric, g.guard.limit).ci}` : undefined}

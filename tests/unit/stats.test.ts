@@ -90,6 +90,22 @@ describe("guards", () => {
   it("a drop of exactly the limit, with float noise, is not more than the limit", () => {
     expect(guardFails(prd5, { est: -5.000000000000003, lo: -7.2, hi: -2.8 })).toBe(false)
   })
+  it("cost or wall time that has certainly doubled fails the 'may not double' guard", () => {
+    const guard = { rule: "whole" as const, limit: 100 }
+    const metric = { compare: "relative" as const, better: "lower" as const }
+    const base = m({ t1: [10, 10], t2: [20, 20], t3: [15, 15], t4: [12, 12] })
+    const exactlyDouble = m({ t1: [20, 20], t2: [40, 40], t3: [30, 30], t4: [24, 24] })
+    const moreThanDouble = m({ t1: [25, 27], t2: [35, 35], t3: [31, 31], t4: [28, 28] })
+    const halfAgain = m({ t1: [15, 15], t2: [30, 31], t3: [22, 23], t4: [18, 18] })
+    // Every task exactly doubles: the interval collapses onto +100%, which counts as doubled.
+    const even = m({ t1: [10, 10], t2: [10, 10], t3: [10, 10] })
+    const evenDouble = m({ t1: [20, 20], t2: [20, 20], t3: [20, 20] })
+    expect(guardFails(guard, orientedEffect(evenDouble, even, metric))).toBe(true)
+    expect(guardFails(guard, orientedEffect(moreThanDouble, base, metric))).toBe(true)
+    expect(guardFails(guard, orientedEffect(halfAgain, base, metric))).toBe(false)
+    // Cost halving is good, and must never trip the guard.
+    expect(guardFails(guard, orientedEffect(base, exactlyDouble, metric))).toBe(false)
+  })
   it("whole: fails only when the entire interval is past the limit", () => {
     expect(guardFails({ rule: "whole", limit: 100 }, { est: -150, lo: -200, hi: -101 })).toBe(true)
     expect(guardFails({ rule: "whole", limit: 100 }, { est: -150, lo: -200, hi: -90 })).toBe(false)

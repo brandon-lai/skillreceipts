@@ -46,7 +46,8 @@ export interface GuardSpec {
   /**
    * prd5: the PRD's harmful rule; fails when the effect is worse than −5 and the
    * interval's low end is below −5 (oriented so worse is negative).
-   * whole: fails when the whole interval is worse than −limit.
+   * whole: fails when the whole interval is at or worse than −limit (oriented). For a
+   * lower-is-better metric that is a raw rise of at least +limit: cost doubling is +100%.
    */
   rule: "prd5" | "whole"
   limit: number

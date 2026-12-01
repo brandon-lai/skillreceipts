@@ -1,5 +1,5 @@
 import type { MetricSpec } from "@/lib/registry"
-import type { Effect } from "@/lib/stats/engine"
+import type { ClaimResult, Effect } from "@/lib/stats/engine"
 
 const MINUS = "\u2212"
 
@@ -41,6 +41,40 @@ export function guardText(e: Pick<Effect, "est" | "lo" | "hi">, m: Pick<MetricSp
   let d = 1
   while (d < 3 && onEdge(d)) d++
   return { est: `${signed(r.est, d)}${unit(m)}`, ci: `${signed(r.lo, d)} to ${signed(r.hi, d)}` }
+}
+
+/**
+ * The comparison a verdict rests on, with a short reason, for lists that show one number
+ * next to a stamp. Showing "vs. no skill" beside an Inconclusive stamp reads as a
+ * contradiction when the claim beat no skill but not the placebo.
+ */
+export function verdictBasis(r: Pick<ClaimResult, "verdict" | "vsBaseline" | "vsPlacebo" | "guards" | "claim">): {
+  label: string
+  est: string | null
+  ci: string | null
+  why: string
+} {
+  const show = (label: string, e: Effect | null, m: Pick<MetricSpec, "better" | "compare">) => {
+    const t = e ? effectText(e, m) : null
+    return { label, est: t?.est ?? null, ci: t?.ci ?? null }
+  }
+  const m = r.claim.metric
+  const b = r.vsBaseline
+  const p = r.vsPlacebo
+  if (r.verdict === "harmful") {
+    const g = r.guards.find((x) => x.failed)
+    if (g?.effect) {
+      const t = guardText(g.effect, g.guard.metric, g.guard.limit)
+      return { label: `${g.guard.metric.label} vs. no skill`, est: t.est, ci: t.ci, why: "A guard metric failed." }
+    }
+    return { ...show("Measured vs. no skill", b, m), why: "A guard metric failed." }
+  }
+  if (!b || !p) return { ...show("Measured vs. no skill", b, m), why: "Too few paired tasks to compare." }
+  if (r.verdict === "holds") return { ...show("Measured vs. no skill", b, m), why: "Beats the placebo too, and reaches the claimed size." }
+  if (r.verdict === "partial") return { ...show("Measured vs. no skill", b, m), why: "Beats the placebo too, but falls short of the claimed size." }
+  if (b.lo > 0) return { ...show("Measured vs. the placebo", p, m), why: "Beats no skill, but not the placebo." }
+  if (r.verdict === "inconclusive") return { ...show("Measured vs. no skill", b, m), why: "The interval includes zero, and there isn’t enough power to tell." }
+  return { ...show("Measured vs. no skill", b, m), why: b.hi <= 0 ? "The interval favours no skill." : "Enough power, and the interval includes zero." }
 }
 
 export const usd = (micro: number) => {

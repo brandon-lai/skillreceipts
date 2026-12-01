@@ -117,7 +117,7 @@ export default function Page() {
               <strong>Our reading of the harmful rule.</strong> The PRD says a guard fails when “success drops more than 5
               points, with the interval’s low end below −5”. Read literally, any noisy estimate under −5 meets it, so a
               skill with no effect at all would be stamped harmful about one time in six. We also require the interval to
-              exclude zero. Cost and wall-time guards fail only when the whole interval is past doubling.
+              exclude zero. Cost and wall-time guards fail only when the whole interval is at or past doubling (+100%).
             </p>
           </div>
         </section>

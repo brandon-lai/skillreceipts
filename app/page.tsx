@@ -5,7 +5,7 @@ import { SetupSwitch } from "@/components/setup-switch"
 import { Stamp } from "@/components/stamp"
 import { buttonVariants } from "@/components/ui/button"
 import { engine } from "@/lib/data"
-import { effectText } from "@/lib/format"
+import { effectText, verdictBasis } from "@/lib/format"
 import { harnessPasses } from "@/lib/stats/engine"
 import { CLAIMS, POSITIVE_CONTROL, SEASON, SETUPS, SKILLS, categoryById, setupById } from "@/lib/registry"
 
@@ -62,7 +62,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               const results = eng.skill(s.slug, setup.id)
               const held = results.filter((r) => r.verdict === "holds").length
               const primary = results.find((r) => r.claim.primary) ?? results[0]
-              const tx = primary.vsBaseline ? effectText(primary.vsBaseline, primary.claim.metric) : null
+              const basis = verdictBasis(primary)
               return (
                 <li key={s.slug} className="border-b border-rule py-5 last:border-b-0">
                   <div className="grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1fr)_auto]">
@@ -74,12 +74,17 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                         <span className="text-[14px] font-normal text-muted-foreground">{categoryById(s.category).name}</span>
                       </h3>
                       <p className="mt-1 text-[15px]">{s.promise}</p>
-                      {tx && (
-                        <p className="mt-2 text-[14px] text-muted-foreground">
-                          {primary.claim.claimedLabel}: measured <span className="figure text-foreground">{tx.est}</span>{" "}
-                          <span className="figure">({tx.ci})</span>
-                        </p>
-                      )}
+                      <p className="mt-2 text-[14px] text-muted-foreground">
+                        {primary.claim.claimedLabel}. {basis.label}:{" "}
+                        {basis.est ? (
+                          <>
+                            <span className="figure text-foreground">{basis.est}</span> <span className="figure">({basis.ci})</span>
+                          </>
+                        ) : (
+                          "no data"
+                        )}
+                        . <span className="text-foreground">{basis.why}</span>
+                      </p>
                     </div>
                     <div className="flex flex-col gap-2 md:items-end">
                       <ul aria-label={`${s.name} verdicts`} className="flex flex-wrap gap-2 md:justify-end">

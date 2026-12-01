@@ -5,7 +5,7 @@ import { SetupSwitch } from "@/components/setup-switch"
 import { LineItem } from "@/components/line-item"
 import { Stamp } from "@/components/stamp"
 import { engine } from "@/lib/data"
-import { effectText, signed } from "@/lib/format"
+import { signed, verdictBasis } from "@/lib/format"
 import { CATEGORIES, SETUPS, SKILLS, setupById } from "@/lib/registry"
 
 export const metadata: Metadata = {
@@ -56,7 +56,7 @@ export default async function Page({ searchParams }: PageProps<"/leaderboard">) 
               <p className="mt-1 text-[15px] text-muted-foreground">{cat.question}</p>
               <ol className="mt-4 flex flex-col rounded-receipt bg-receipt px-4 py-1 shadow-float sm:hidden">
                 {rows.map(({ s, results, primary, costDelta }, i) => {
-                  const tx = primary.vsBaseline ? effectText(primary.vsBaseline, primary.claim.metric) : null
+                  const basis = verdictBasis(primary)
                   return (
                     <li key={s.slug} className="border-b border-rule py-4 last:border-b-0">
                       <div className="flex items-start justify-between gap-3">
@@ -70,7 +70,7 @@ export default async function Page({ searchParams }: PageProps<"/leaderboard">) 
                         <Stamp verdict={primary.verdict} seed={`${primary.claim.id}${setup.id}b`} size="sm" />
                       </div>
                       <dl className="mt-2">
-                        <LineItem label="Measured vs. no skill" value={tx ? tx.est : "no data"} sub={tx?.ci} />
+                        <LineItem label={basis.label} note={basis.why} value={basis.est ?? "no data"} sub={basis.ci ?? undefined} />
                         <LineItem label="Cost vs. no skill" value={`${signed(costDelta, 0)}%`} />
                         <LineItem label="Claims holding" value={`${results.filter((r) => r.verdict === "holds").length} of ${results.length}`} />
                       </dl>
@@ -81,13 +81,13 @@ export default async function Page({ searchParams }: PageProps<"/leaderboard">) 
               <div className="mt-4 hidden overflow-x-auto overscroll-x-contain rounded-receipt bg-receipt px-4 py-1 shadow-float sm:block sm:px-6">
                 <table className="w-full min-w-[44rem] text-left text-[14px]">
                   <caption className="sr-only">
-                    {cat.name} skills on setup {setup.id.toUpperCase()}, sorted by the low end of the primary claim’s interval
+                    {cat.name} skills on setup {setup.id.toUpperCase()}, sorted by the low end of the primary claim’s interval vs. no skill
                   </caption>
                   <thead>
                     <tr className="border-b-2 border-ink">
                       {rows.length > 1 && <th scope="col" className="w-10 py-2 pr-3 font-bold">Rank</th>}
                       <th scope="col" className="py-2 pr-3 font-bold">Skill and claim</th>
-                      <th scope="col" className="py-2 pr-3 text-right font-bold">Measured vs. no skill</th>
+                      <th scope="col" className="py-2 pr-3 text-right font-bold">Verdict rests on</th>
                       <th scope="col" className="py-2 pr-3 font-bold">Verdict</th>
                       <th scope="col" className="py-2 pr-3 text-right font-bold">Cost vs. no skill</th>
                       <th scope="col" className="py-2 text-right font-bold">Claims holding</th>
@@ -95,7 +95,7 @@ export default async function Page({ searchParams }: PageProps<"/leaderboard">) 
                   </thead>
                   <tbody>
                     {rows.map(({ s, results, primary, costDelta }, i) => {
-                      const tx = primary.vsBaseline ? effectText(primary.vsBaseline, primary.claim.metric) : null
+                      const basis = verdictBasis(primary)
                       return (
                         <tr key={s.slug} className="border-b border-rule align-top last:border-b-0">
                           {rows.length > 1 && <td className="figure py-3 pr-3">{i + 1}</td>}
@@ -106,11 +106,13 @@ export default async function Page({ searchParams }: PageProps<"/leaderboard">) 
                             <span className="block text-muted-foreground">{primary.claim.claimedLabel}</span>
                           </th>
                           <td className="figure py-3 pr-3 text-right whitespace-nowrap">
-                            {tx ? tx.est : "no data"}
-                            {tx && <span className="block text-[12px] text-muted-foreground">{tx.ci}</span>}
+                            <span className="block font-sans text-[12px] text-muted-foreground">{basis.label}</span>
+                            {basis.est ?? "no data"}
+                            {basis.ci && <span className="block text-[12px] text-muted-foreground">{basis.ci}</span>}
                           </td>
                           <td className="py-3 pr-3">
                             <Stamp verdict={primary.verdict} seed={`${primary.claim.id}${setup.id}b`} size="sm" />
+                            <span className="mt-1.5 block max-w-[13rem] text-[12px] text-muted-foreground">{basis.why}</span>
                           </td>
                           <td className="figure py-3 pr-3 text-right">{signed(costDelta, 0)}%</td>
                           <td className="figure py-3 text-right">

@@ -177,7 +177,9 @@ export function guardFails(g: Pick<GuardSpec, "rule" | "limit">, e: Pick<Effect,
   // which is not "more than 5". Compare past a tolerance far below any reported precision.
   const past = (x: number, edge: number) => x < edge - EPS
   if (g.rule === "prd5") return past(e.est, -g.limit) && past(e.lo, -g.limit) && past(e.hi, 0)
-  return past(e.hi, -g.limit)
+  // Oriented, so for cost a doubling (+100% raw) is −100 here. "Certainly doubled" includes
+  // exactly doubled, so the whole interval at the limit fails too.
+  return e.hi <= -g.limit + EPS
 }
 
 const EPS = 1e-9
