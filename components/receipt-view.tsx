@@ -5,7 +5,7 @@ import { LineItem } from "@/components/line-item"
 import { SetupSwitch } from "@/components/setup-switch"
 import { Stamp } from "@/components/stamp"
 import { DATA_IS_SIMULATED, engine } from "@/lib/data"
-import { effectText, minutes, pct, signed, tokens, unit, usd } from "@/lib/format"
+import { effectText, guardText, minutes, pct, signed, tokens, unit, usd } from "@/lib/format"
 import { SEASON, SETUPS, categoryById, familyById, type Setup, type Skill } from "@/lib/registry"
 import { SITE_URL } from "@/lib/site"
 import type { ClaimResult } from "@/lib/stats/engine"
@@ -71,12 +71,23 @@ function ClaimItem({ r, index, total }: { r: ClaimResult; index: number; total: 
             key={g.guard.label}
             label={
               <>
-                {g.failed ? <span className="font-bold text-not-supported">Guard failed: </span> : "Guard: "}
+                {g.failed ? (
+                  <span className="mr-1 rounded-sm bg-harmful px-1 font-bold text-primary-foreground">
+                    Guard failed<span className="sr-only">: </span>
+                  </span>
+                ) : (
+                  <span className="font-bold">Guard passed: </span>
+                )}
                 {g.guard.label}
               </>
             }
-            value={g.effect ? effectText(g.effect, g.guard.metric).est : "no data"}
-            sub={g.effect ? `95% CI ${effectText(g.effect, g.guard.metric).ci}` : undefined}
+            note={
+              g.guard.rule === "prd5"
+                ? `Fails only if it drops more than ${g.guard.limit}${unit(g.guard.metric)} and the whole interval sits below 0.`
+                : `Fails only if the whole interval is past −${g.guard.limit}${unit(g.guard.metric)}.`
+            }
+            value={g.effect ? guardText(g.effect, g.guard.metric, g.guard.limit).est : "no data"}
+            sub={g.effect ? `95% CI ${guardText(g.effect, g.guard.metric, g.guard.limit).ci}` : undefined}
           />
         ))}
         <LineItem
@@ -112,6 +123,9 @@ export function ReceiptView({ skill, setup }: { skill: Skill; setup: Setup }) {
 
   return (
     <div className="mx-auto grid max-w-[1100px] gap-8 px-0 pt-6 sm:px-6 lg:grid-cols-[minmax(0,760px)_280px] lg:items-start lg:justify-between">
+      <div className="px-4 sm:px-0 lg:hidden">
+        <SetupSwitch current={setup.id} href={(s) => receiptHref(skill.slug, s)} />
+      </div>
       <article className="torn-edge-shadow min-w-0">
         <div className="torn-edge rounded-t-receipt bg-receipt px-4 pt-8 sm:px-10 sm:pt-10">
           <header>
@@ -160,7 +174,24 @@ export function ReceiptView({ skill, setup }: { skill: Skill; setup: Setup }) {
               Mean per run on {cost.families.map((f) => familyById(f).name.toLowerCase()).join(", ")}, all token types at
               list price. {setup.pricesNote}
             </p>
-            <div className="mt-4 overflow-x-auto overscroll-x-contain">
+            <div className="mt-4 sm:hidden">
+              {cost.arms.map((a) => (
+                <dl key={a.arm} className="border-b border-rule py-2">
+                  <LineItem
+                    strong
+                    label={ARM_LABEL[a.arm]}
+                    value={usd(a.costMicroUsd)}
+                    sub={a.arm !== "baseline" ? `${signed(((a.costMicroUsd - base.costMicroUsd) / base.costMicroUsd) * 100, 0)}% vs. no skill` : "per task"}
+                  />
+                  <LineItem label="Input" value={tokens(a.input)} />
+                  <LineItem label="Cache write" value={tokens(a.cacheWrite)} />
+                  <LineItem label="Cache read" value={tokens(a.cacheRead)} />
+                  <LineItem label="Output" value={tokens(a.output)} />
+                  <LineItem label="Wall time" value={minutes(a.wallMs)} />
+                </dl>
+              ))}
+            </div>
+            <div className="mt-4 hidden overflow-x-auto overscroll-x-contain sm:block">
               <table className="w-full min-w-[34rem] text-left text-[14px]">
                 <thead>
                   <tr className="border-b-2 border-ink">
@@ -298,7 +329,9 @@ export function ReceiptView({ skill, setup }: { skill: Skill; setup: Setup }) {
       </article>
 
       <aside aria-label="Receipt tools" className="flex flex-col gap-5 px-4 sm:px-0 lg:sticky lg:top-6">
-        <SetupSwitch current={setup.id} href={(s) => receiptHref(skill.slug, s)} />
+        <div className="hidden lg:block">
+          <SetupSwitch current={setup.id} href={(s) => receiptHref(skill.slug, s)} />
+        </div>
         <BadgeCopy slug={skill.slug} name={skill.name} origin={SITE_URL} />
         <dl className="text-[14px]">
           <LineItem label="Category" value={<span className="font-sans">{categoryById(skill.category).name}</span>} />

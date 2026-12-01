@@ -1,5 +1,4 @@
 import Link from "next/link"
-import { Stamp } from "@/components/stamp"
 import { buttonVariants } from "@/components/ui/button"
 
 export default function NotFound() {
@@ -12,7 +11,12 @@ export default function NotFound() {
             Nothing was rung up here.
           </h1>
           <div className="mt-5">
-            <Stamp verdict="not_supported" seed="404" />
+            <span
+              className="stamp-ink font-stamp inline-block rounded-md border-2 border-current px-3 py-1.5 text-[18px] leading-none font-extrabold tracking-[0.03em] uppercase"
+              style={{ rotate: "-3deg" }}
+            >
+              No receipt
+            </span>
           </div>
           <p className="mt-5 text-[16px]">
             The link may point at a skill that isn’t in Season 1, or at a run that doesn’t exist.

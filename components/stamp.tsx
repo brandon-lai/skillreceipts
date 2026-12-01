@@ -40,7 +40,8 @@ export function Stamp({
     >
       <span
         className={cn(
-          "stamp-ink font-stamp inline-flex flex-col items-center rounded-md border-2 border-current text-center leading-none font-extrabold uppercase",
+          verdict !== "harmful" && "stamp-ink",
+          "font-stamp inline-flex flex-col items-center rounded-md border-2 border-current text-center leading-none font-extrabold uppercase",
           size === "lg" ? "px-3 py-1.5 text-[18px] tracking-[0.03em]" : "px-1.5 py-1 text-[16px] tracking-[0.02em]",
           verdict === "harmful" && "border-harmful",
           INK[verdict],

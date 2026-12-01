@@ -28,6 +28,21 @@ export function effectText(e: Pick<Effect, "est" | "lo" | "hi">, m: Pick<MetricS
   return { est: `${signed(r.est)}${unit(m)}`, ci: `${signed(r.lo)} to ${signed(r.hi)}` }
 }
 
+/**
+ * A guard's line. One decimal can round a failing −5.04 to "−5.0", which reads as inside a
+ * "more than 5" limit, or an interval end of −0.04 to "−0.0"; near either edge, print more digits until it clears.
+ */
+export function guardText(e: Pick<Effect, "est" | "lo" | "hi">, m: Pick<MetricSpec, "better" | "compare">, limit: number) {
+  const r = rawEffect(e, m)
+  const onEdge = (d: number) =>
+    [r.est, r.lo, r.hi].some((x) =>
+      [limit, 0].some((edge) => Number(Math.abs(x).toFixed(d)) === edge && Math.abs(Math.abs(x) - edge) > 1e-9),
+    )
+  let d = 1
+  while (d < 3 && onEdge(d)) d++
+  return { est: `${signed(r.est, d)}${unit(m)}`, ci: `${signed(r.lo, d)} to ${signed(r.hi, d)}` }
+}
+
 export const usd = (micro: number) => {
   const d = micro / 1_000_000
   return d < 1 ? `$${d.toFixed(3)}` : `$${d.toFixed(2)}`

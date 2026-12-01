@@ -1,5 +1,6 @@
 "use client"
 
+import { CircleAlertIcon } from "lucide-react"
 import { useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
@@ -214,10 +215,11 @@ function FieldError({
   return (
     <div
       data-slot="field-error"
-      className={cn("text-[14px] font-normal text-destructive", className)}
+      className={cn("flex items-start gap-1.5 text-[14px] font-medium text-destructive", className)}
       {...props}
     >
-      {content}
+      <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={2.25} />
+      <div>{content}</div>
     </div>
   )
 }

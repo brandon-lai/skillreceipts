@@ -85,6 +85,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                       <ul aria-label={`${s.name} verdicts`} className="flex flex-wrap gap-2 md:justify-end">
                         {results.map((r) => (
                           <li key={r.claim.id} title={r.claim.claimedLabel}>
+                            <span className="sr-only">{r.claim.claimedLabel}: </span>
                             <Stamp verdict={r.verdict} seed={`${r.claim.id}${setup.id}l`} size="sm" />
                           </li>
                         ))}

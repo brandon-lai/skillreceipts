@@ -69,7 +69,11 @@ export default async function Page({ params }: PageProps<"/receipts/[slug]/[setu
         {runs.length.toLocaleString("en-US")} runs on {tasks.length} tasks, {setup.label}. Each cell lists the repeats: filled passed, half-filled
         passed some tests, hollow failed, a dash has no pass/fail grade. Open a repeat for its full record.
       </p>
-      <div className="mt-6 overflow-x-auto overscroll-x-contain rounded-receipt bg-receipt px-4 py-2 shadow-float sm:px-6">
+      <div
+        role="region"
+        aria-label="Run records by task and arm, scrolls sideways on small screens"
+        tabIndex={0}
+        className="mt-6 overflow-x-auto overscroll-x-contain rounded-receipt bg-receipt px-4 py-2 shadow-float sm:px-6">
         <table className="w-full min-w-[40rem] text-left text-[14px]">
           <thead>
             <tr className="border-b-2 border-ink">
@@ -99,7 +103,7 @@ export default async function Page({ params }: PageProps<"/receipts/[slug]/[setu
                           <li key={r.id}>
                             <Link
                               href={`/runs/${r.id}`}
-                              aria-label={`${a.label}, repeat ${r.repeat}, ${outcome(r).label}`}
+                              aria-label={`${r.task}, ${a.label}, repeat ${r.repeat}, ${outcome(r).label}`}
                               className="figure flex size-7 items-center justify-center rounded-sm text-[12px] transition-colors duration-150 ease-out hover:bg-hover-row"
                             >
                               <span aria-hidden="true" className={MARK[outcome(r).mark]} />

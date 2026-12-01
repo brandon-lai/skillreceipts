@@ -173,9 +173,14 @@ export function decide(input: {
  */
 export function guardFails(g: Pick<GuardSpec, "rule" | "limit">, e: Pick<Effect, "est" | "lo" | "hi"> | null): boolean {
   if (!e) return false
-  if (g.rule === "prd5") return e.est < -g.limit && e.lo < -g.limit && e.hi < 0
-  return e.hi < -g.limit
+  // Means of percentages carry float noise: a drop of exactly 5 can come out as −5.000000000000003,
+  // which is not "more than 5". Compare past a tolerance far below any reported precision.
+  const past = (x: number, edge: number) => x < edge - EPS
+  if (g.rule === "prd5") return past(e.est, -g.limit) && past(e.lo, -g.limit) && past(e.hi, 0)
+  return past(e.hi, -g.limit)
 }
+
+const EPS = 1e-9
 
 export interface Engine {
   runs: RunRecord[]

@@ -87,6 +87,9 @@ describe("guards", () => {
   it("does not fail on noise around zero, even with an estimate under −5", () => {
     expect(guardFails(prd5, { est: -6, lo: -14, hi: 2 })).toBe(false)
   })
+  it("a drop of exactly the limit, with float noise, is not more than the limit", () => {
+    expect(guardFails(prd5, { est: -5.000000000000003, lo: -7.2, hi: -2.8 })).toBe(false)
+  })
   it("whole: fails only when the entire interval is past the limit", () => {
     expect(guardFails({ rule: "whole", limit: 100 }, { est: -150, lo: -200, hi: -101 })).toBe(true)
     expect(guardFails({ rule: "whole", limit: 100 }, { est: -150, lo: -200, hi: -90 })).toBe(false)

@@ -110,7 +110,8 @@
   --muted-foreground: var(--paper-600);
   --accent: var(--paper-150);
   --accent-foreground: var(--ink);
-  --destructive: var(--red-600);
+  /* Red belongs to the not-supported verdict; form errors are ink, marked by a 2px edge and an icon. */
+  --destructive: var(--ink);
   --border: var(--paper-200);
   --input: var(--paper-500);
   --ring: var(--paper-900);

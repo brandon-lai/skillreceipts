@@ -61,7 +61,7 @@ export default async function Page({ searchParams }: PageProps<"/leaderboard">) 
                     <li key={s.slug} className="border-b border-rule py-4 last:border-b-0">
                       <div className="flex items-start justify-between gap-3">
                         <p>
-                          <span className="figure mr-2 text-[13px]">{i + 1}</span>
+                          {rows.length > 1 && <span className="figure mr-2 text-[13px]">{i + 1}</span>}
                           <Link href={receiptHref(s.slug, setup.id)} className="font-bold underline underline-offset-4">
                             {s.name}
                           </Link>
@@ -85,7 +85,7 @@ export default async function Page({ searchParams }: PageProps<"/leaderboard">) 
                   </caption>
                   <thead>
                     <tr className="border-b-2 border-ink">
-                      <th scope="col" className="w-10 py-2 pr-3 font-bold">#</th>
+                      {rows.length > 1 && <th scope="col" className="w-10 py-2 pr-3 font-bold">Rank</th>}
                       <th scope="col" className="py-2 pr-3 font-bold">Skill and claim</th>
                       <th scope="col" className="py-2 pr-3 text-right font-bold">Measured vs. no skill</th>
                       <th scope="col" className="py-2 pr-3 font-bold">Verdict</th>
@@ -98,7 +98,7 @@ export default async function Page({ searchParams }: PageProps<"/leaderboard">) 
                       const tx = primary.vsBaseline ? effectText(primary.vsBaseline, primary.claim.metric) : null
                       return (
                         <tr key={s.slug} className="border-b border-rule align-top last:border-b-0">
-                          <td className="figure py-3 pr-3">{i + 1}</td>
+                          {rows.length > 1 && <td className="figure py-3 pr-3">{i + 1}</td>}
                           <th scope="row" className="py-3 pr-3 font-normal">
                             <Link href={receiptHref(s.slug, setup.id)} className="font-bold underline-offset-4 hover:underline">
                               {s.name}

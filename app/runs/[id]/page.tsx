@@ -32,6 +32,18 @@ const METRIC_LABEL: Record<string, string> = {
   conventionKept: "Kept the corrected convention",
 }
 
+/** Versions aren't pinned until the pre-registration commit; mark that the way the receipt does. */
+function Unpinned({ v }: { v: string }) {
+  const name = v.replace(/\s*\(?version pinned at pre-registration\)?$/, "")
+  if (name === v) return <>{v}</>
+  return (
+    <>
+      {name}{" "}
+      <span className="rounded-sm bg-sim-tint px-1 text-on-sim-tint">version not pinned yet</span>
+    </>
+  )
+}
+
 const find = (id: string) => engine().runs.find((r) => r.id === id)
 
 export async function generateMetadata({ params }: PageProps<"/runs/[id]">): Promise<Metadata> {
@@ -119,8 +131,8 @@ export default async function Page({ params }: PageProps<"/runs/[id]">) {
 
           <h2 className="font-condensed mt-8 border-b-8 border-ink pb-2 text-[22px] font-extrabold">Versions and evidence</h2>
           <dl className="mt-2">
-            <LineItem label="Harness" value={r.versions.harness} />
-            <LineItem label="Model" value={r.versions.model} />
+            <LineItem label="Harness" value={<Unpinned v={r.versions.harness} />} />
+            <LineItem label="Model" value={<Unpinned v={r.versions.model} />} />
             <LineItem
               label="Sandbox image"
               value={r.versions.image.split(":").flatMap((part, i) => (i ? [":", <wbr key={i} />, part] : [part]))}
