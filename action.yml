@@ -1,0 +1,19 @@
+name: Skill Receipts
+description: >-
+  Run the Skill Receipts public suite against your skill and get a self-reported badge.
+  Not available yet: the harness ships in Phase 1, after Season 1's pre-registration.
+author: Skill Receipts
+branding:
+  icon: check-square
+  color: green
+inputs:
+  skill-path:
+    description: Path to the skill folder in this repository
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        echo "::error title=Skill Receipts::The harness ships in Phase 1 and this action does not run anything yet. See https://github.com/brandon-lai/skillreceipts#github-action"
+        exit 1

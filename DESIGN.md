@@ -288,8 +288,10 @@ not supported 5.60 / 4.83. **Lowest token pair: partial ink on the counter,
 - **Stamp.** Archivo 800 at `wdth` 62, uppercase (it is the stamp's text, not a
   label), 2px ink frame, rotated −2° to −4° by a hash of the claim id so a page of
   stamps doesn't look cloned, ink unevenness from a static SVG `feTurbulence` mask.
-  Harmful inverts into a black box with paper text. Simulated stamps carry a small
-  "simulated" line inside the frame.
+  Harmful inverts into a black box with paper text. Set at 18px with 0.03em
+  tracking (receipt header) and 16px with 0.02em (ledger rows), so the uppercase
+  stays inside the tracked-caps floor. Simulated stamps carry a "simulated" line
+  inside the frame in sentence case, 12px, untracked.
 - **Forest plot.** One horizontal axis per claim in "change vs. no skill". Baseline
   is the zero line with its own noise band, the placebo a hollow dot with whiskers,
   the skill a solid dot with whiskers, the claimed size a dashed ink tick labelled
@@ -312,7 +314,11 @@ not supported 5.60 / 4.83. **Lowest token pair: partial ink on the counter,
   `animation-fill-mode: both`, so with animation off the stamps are simply there.
   360ms exceeds the 300ms UI cap on purpose: it's the page's one entrance moment.
 - Nothing else animates on load. Popovers scale from their trigger (Base UI's
-  `--transform-origin`), 200ms in, 150ms out.
+  `--transform-origin`), 200ms in, 150ms out, through Base UI's
+  `data-starting-style` / `data-ending-style` attributes.
+- The select has no open animation on purpose: it opens aligned over its trigger
+  (`alignItemWithTrigger`), like a native menu, and a scale from that position
+  reads as a jump. It's keyboard-heavy too, which rules motion out on its own.
 
 ## Do's and Don'ts
 
@@ -340,5 +346,26 @@ not supported 5.60 / 4.83. **Lowest token pair: partial ink on the counter,
 
 ## Verification
 
-Filled in from the render pass (build §5): sloplint results and waivers, motion
-scan, lowest rendered contrast pair, keyboard walk, reviewer verdict.
+From the render pass on the dev server (build §5), at 1440, 768 and 390px with
+reduced motion, plus the open select.
+
+- **sloplint** (`app components --scope app`): 1 FAIL, 0 REFLEX, 0 WARN. The FAIL
+  is gate 20 ("no Hallmark stamp"), which is hallmark's own bookkeeping and a known
+  false positive outside its flow. Floor gates 63 (no middle dots) and 67 (tracked
+  caps) pass: stamps were resized for 67, and the separators rewritten for 63.
+- **Motion scan** (transitions-agent 0.11.2): 84/100. Its two findings are popover
+  and select "no transition". Popover does transition, via Tailwind
+  `data-starting-style` / `data-ending-style` variants the scanner doesn't read; the
+  select has no motion on purpose (see Motion).
+- **Contrast** (`contrast.mjs`, 11 routes × 1440 and 390): 0 failing pairs. Lowest
+  rendered pair: **Partial stamp ink `#935a00` on the counter `#e7ebef`, 4.73:1**
+  (the 404 and home OG use the stamp on the counter). Lowest on receipt paper:
+  Partial ink on `#fafbfd`, 5.47:1. Lowest body text: muted `#555c63` on the
+  counter, 5.65:1. The open select's highlighted item (ink on `muted`) was checked
+  by eye; contrast.mjs can't drive a trusted click. Its one "unmeasured" item was a
+  stray "▼" text node inside the select chevron (Base UI's default Icon child
+  leaking through `render`), which also polluted the combobox's name; fixed.
+- **Keyboard:** Tab walks on home, a receipt and the request form. Every stop has
+  a visible ring and a name; the skip link is first. Escape closes the open select
+  and returns focus to its trigger.
+- **Reviewer:** see below.
