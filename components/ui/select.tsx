@@ -40,7 +40,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex h-11 w-full items-center justify-between gap-2 rounded-md border border-input bg-receipt px-3 text-base whitespace-nowrap transition-[border-color,box-shadow,background-color] duration-150 ease-out outline-none select-none hover:bg-well focus-visible:border-ring focus-visible:shadow-[0_0_0_1px_var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive group-data-[invalid=true]/field:border-destructive text-foreground data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 aria-invalid:border-destructive aria-invalid:shadow-[0_0_0_1px_var(--destructive)]",
+        "flex h-11 w-full items-center justify-between gap-2 rounded-md border border-input bg-receipt px-3 text-base whitespace-nowrap transition-[border-color,box-shadow,background-color] duration-150 ease-out outline-none select-none hover:bg-well focus-visible:border-ring focus-visible:shadow-[0_0_0_1px_var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive group-data-[invalid=true]/field:border-destructive text-foreground data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 aria-invalid:border-destructive aria-invalid:shadow-[0_0_0_1px_var(--destructive)] aria-invalid:focus-visible:outline-solid aria-invalid:focus-visible:outline-2 aria-invalid:focus-visible:outline-offset-2 aria-invalid:focus-visible:outline-ring",
         className
       )}
       {...props}

@@ -302,6 +302,10 @@ not supported 5.60 / 4.83. **Lowest token pair: partial ink on the counter,
 - **Buttons, inputs, popover, tooltip, tabs, select, toast:** shadcn on Base UI,
   re-themed to these tokens. Primary is an ink fill; secondary is receipt paper
   with a ring.
+- **Form fields** show focus as a 2px ink edge instead of the site-wide outline.
+  An invalid field keeps that 2px ink edge at rest, so when it has focus it also
+  gets the site's 2px outline at a 2px offset. Otherwise the field a failed submit
+  moves focus to looks unfocused.
 
 ## Motion
 
@@ -368,4 +372,20 @@ reduced motion, plus the open select.
 - **Keyboard:** Tab walks on home, a receipt and the request form. Every stop has
   a visible ring and a name; the skip link is first. Escape closes the open select
   and returns focus to its trigger.
+- **Request form, re-checked 2026-12-02** after requests moved to GitHub issues.
+  Production build, reduced motion, 1440 and 390; states covered: empty,
+  validation errors, an over-long claim and an open select.
+  - Contrast: 0 failing pairs in every state. The lowest pair on the form card is
+    muted `#555c63` on `#fafbfd`, 6.54:1.
+  - Tab order: skip link, notice, nav, the repo link, the six fields, the button,
+    the aside. Every stop has a ring and a name.
+  - Both selects open with Enter, Space or ArrowDown, pick with Enter, and close on
+    Escape with the value unchanged and focus back on the trigger.
+  - A keyboard-only submit opens the issue link with `& # % +`, quotes, a line
+    break and non-Latin text intact. With scripts off, the server action returns
+    the errors, or redirects to the same link.
+  - The pass found the invisible focus on invalid fields (see Components), now
+    fixed. sloplint is unchanged.
+  - No fresh-eyes review this time: the dispatching worker setup doesn't allow
+    subagents.
 - **Reviewer:** two fresh-eyes rounds, both `fix`. Round 1 raised one HIGH (guard lines gave no reason) and eight others: red reused outside verdicts, home stamps unnamed for screen readers, the harmful stamp's ink filter, the cost table at 390, the setup switch hidden below lg, run-index labels, unpinned versions and a one-row rank column. All were applied. Round 2 confirmed those and raised one HIGH (a failed guard printed as "−5.0", inside the limit) and two MEDIUMs (the chip and label running together for screen readers; the select's 1px error edge). Fixing the HIGH showed it was a float artefact: the drop was exactly 5.000000000000003, so the guard now compares past a 1e-9 tolerance, Caveman's compression claim on setup B holds, and guard values print extra digits only near an edge. These were applied after the final round, inside the two-round cap, so they were not re-reviewed.

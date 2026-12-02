@@ -1,0 +1,54 @@
+# The form at /request opens this template with every field filled in through the
+# URL query, keyed by each field's id (issueUrl in lib/requests.ts). Rename an id here
+# and the site's prefill for that field silently stops, so change both together.
+# Every field is a text field because GitHub prefills only text fields from the URL.
+name: Test request
+description: Nominate a skill and quote the claim its README makes.
+title: "Test request: "
+labels: ["test-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everything on this issue is public. Replies arrive here as comments: the claim card we draft from your quote, the author's check of its wording, and the results 7 days before the receipt publishes.
+  - type: input
+    id: skill-name
+    attributes:
+      label: Skill name
+    validations:
+      required: true
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      placeholder: https://github.com/…
+    validations:
+      required: true
+  - type: textarea
+    id: claim
+    attributes:
+      label: The claim, quoted
+      description: Word for word from the skill's README or docs. We test what the skill says it does, nothing else.
+    validations:
+      required: true
+  - type: input
+    id: claim-source
+    attributes:
+      label: Where the claim is made
+      placeholder: https://github.com/…/README.md
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: Category
+      description: "One of: Token saving, Simplicity, Process, Harness, Spec-driven, Design, Something else."
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Did you write it?
+      description: "Yes, I wrote it or maintain it. Or: No, I use it."
+    validations:
+      required: true

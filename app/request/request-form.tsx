@@ -1,44 +1,46 @@
 "use client"
 
-import { useActionState, useEffect, useRef } from "react"
+import { ArrowUpRightIcon } from "lucide-react"
+import { useActionState, useEffect, useRef, useState, type FormEvent } from "react"
+import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { REQUEST_CATEGORIES } from "@/lib/requests"
+import { AUTHOR_CHOICES, CLAIM_MAX, REQUEST_CATEGORIES, parseRequest, type FieldErrors } from "@/lib/requests"
 import { submitRequest, type RequestState } from "./actions"
 
 const CATEGORY_ITEMS = REQUEST_CATEGORIES.map(([value, label]) => ({ value, label }))
-const AUTHOR_ITEMS = [
-  { value: "yes", label: "Yes, I wrote it or maintain it" },
-  { value: "no", label: "No, I use it" },
-]
+const AUTHOR_ITEMS = AUTHOR_CHOICES.map(([value, label]) => ({ value, label }))
+const NO_ERRORS: FieldErrors = {}
 
 export function RequestForm() {
-  const [state, action, pending] = useActionState<RequestState, FormData>(submitRequest, { status: "idle" })
-  const errors = state.status === "invalid" ? state.errors : {}
-  const values: Record<string, string> = "values" in state ? state.values : {}
+  // Without JavaScript the form posts to the server action, which runs the same check and
+  // redirects. With it, the check runs here and the browser goes straight to GitHub, so the
+  // action never runs and Back returns to this form as it was left.
+  const [state, action] = useActionState<RequestState, FormData>(submitRequest, { status: "idle" })
+  const values: Record<string, string> = state.status === "invalid" ? state.values : {}
+  const [clientErrors, setClientErrors] = useState<FieldErrors | null>(null)
+  const errors = clientErrors ?? (state.status === "invalid" ? state.errors : NO_ERRORS)
+  const [claimLength, setClaimLength] = useState(() => (values.claim ?? "").trim().length)
+  const over = claimLength > CLAIM_MAX
   const formRef = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
-    if (state.status !== "invalid") return
     formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus()
-  }, [state])
+  }, [errors])
 
-  if (state.status === "saved") {
-    return (
-      <div role="status" className="rounded-xl bg-well p-5 text-[16px]">
-        <p className="font-bold">Request {state.id} received for {state.skillName}.</p>
-        <p className="mt-1">
-          Next we draft a claim card from the quote and send it to the author to check the wording before anything runs.
-        </p>
-      </div>
-    )
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const parsed = parseRequest(new FormData(e.currentTarget))
+    if (!parsed.ok) return setClientErrors(parsed.errors)
+    setClientErrors(null)
+    window.location.assign(parsed.url)
   }
 
   return (
-    <form ref={formRef} action={action} noValidate key={JSON.stringify(state)}>
+    <form ref={formRef} action={action} onSubmit={onSubmit} noValidate>
       <FieldGroup>
         <Field data-invalid={!!errors.skillName || undefined}>
           <FieldLabel htmlFor="skillName">Skill name</FieldLabel>
@@ -57,7 +59,10 @@ export function RequestForm() {
           <FieldDescription id="claim-desc">
             Copy it word for word from the README. We test what the skill says it does, nothing else.
           </FieldDescription>
-          <Textarea id="claim" name="claim" rows={4} defaultValue={values.claim} aria-invalid={!!errors.claim || undefined} aria-describedby={errors.claim ? "claim-desc claim-err" : "claim-desc"} />
+          <Textarea id="claim" name="claim" rows={4} defaultValue={values.claim} onChange={(e) => setClaimLength(e.currentTarget.value.trim().length)} aria-invalid={!!errors.claim || undefined} aria-describedby={errors.claim ? "claim-desc claim-count claim-err" : "claim-desc claim-count"} />
+          <p id="claim-count" className={cn("text-[14px] tabular-nums", over ? "font-semibold text-foreground" : "text-muted-foreground")}>
+            {claimLength} of {CLAIM_MAX} characters{over && `, ${claimLength - CLAIM_MAX} too many`}
+          </p>
           {errors.claim && <FieldError id="claim-err">{errors.claim}</FieldError>}
         </Field>
 
@@ -70,7 +75,7 @@ export function RequestForm() {
         <div className="grid gap-5 sm:grid-cols-2">
           <Field data-invalid={!!errors.category || undefined}>
             <FieldLabel htmlFor="category">Category</FieldLabel>
-            <Select name="category" items={CATEGORY_ITEMS} defaultValue={values.category ?? null}>
+            <Select name="category" items={CATEGORY_ITEMS} defaultValue={values.category || null}>
               <SelectTrigger id="category" aria-invalid={!!errors.category || undefined} aria-describedby={errors.category ? "category-err" : undefined}>
                 <SelectValue placeholder="Pick one" />
               </SelectTrigger>
@@ -85,7 +90,7 @@ export function RequestForm() {
 
           <Field data-invalid={!!errors.isAuthor || undefined}>
             <FieldLabel htmlFor="isAuthor">Did you write it?</FieldLabel>
-            <Select name="isAuthor" items={AUTHOR_ITEMS} defaultValue={values.isAuthor ?? null}>
+            <Select name="isAuthor" items={AUTHOR_ITEMS} defaultValue={values.isAuthor || null}>
               <SelectTrigger id="isAuthor" aria-invalid={!!errors.isAuthor || undefined} aria-describedby={errors.isAuthor ? "isAuthor-err" : undefined}>
                 <SelectValue placeholder="Pick one" />
               </SelectTrigger>
@@ -99,31 +104,14 @@ export function RequestForm() {
           </Field>
         </div>
 
-        <Field data-invalid={!!errors.contact || undefined}>
-          <FieldLabel htmlFor="contact">How to reach you (optional)</FieldLabel>
-          <FieldDescription id="contact-desc">An email or GitHub handle, used only to send the claim card and the 7-day preview.</FieldDescription>
-          <Input id="contact" name="contact" autoComplete="email" spellCheck={false} defaultValue={values.contact} aria-describedby={errors.contact ? "contact-desc contact-err" : "contact-desc"} aria-invalid={!!errors.contact || undefined} />
-          {errors.contact && <FieldError id="contact-err">{errors.contact}</FieldError>}
-        </Field>
-
-        {(state.status === "offline" || state.status === "error") && (
-          <div role="alert" className="rounded-xl bg-sim-tint p-4 text-[15px] text-on-sim-tint">
-            <p className="font-bold">
-              {state.status === "offline"
-                ? "Not saved. Requests can’t be stored on this site yet, because it has no database connected."
-                : "Not saved. The database refused the request."}
-            </p>
-            <p className="mt-1">
-              Nothing you typed is lost: <a href={state.issueUrl} className="font-bold underline">open it as a GitHub issue</a>{" "}
-              with every field filled in.
-            </p>
-          </div>
-        )}
-
-        <div>
-          <Button type="submit" disabled={pending}>
-            {pending ? "Sending…" : "Send the request"}
+        <div className="flex flex-col items-start gap-3">
+          <Button type="submit" aria-describedby="submit-note">
+            Continue on GitHub
+            <ArrowUpRightIcon aria-hidden strokeWidth={2.25} />
           </Button>
+          <p id="submit-note" className="text-[14px] text-muted-foreground">
+            This opens a new issue with your answers filled in. Nothing is sent until you submit the issue on GitHub.
+          </p>
         </div>
       </FieldGroup>
     </form>

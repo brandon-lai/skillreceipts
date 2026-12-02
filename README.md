@@ -20,7 +20,7 @@ Each skill's own advertised claim is re-run as a paired experiment against no sk
 | Category leaderboards, sorted by the low end of the interval | `/leaderboard` | Working, simulated |
 | Methodology: claim cards, families, verdict rules, statistics, pre-registration | `/methodology` | Working. The pre-registration commit is a marked slot. |
 | Changelog | `/changelog` | One real entry (launch) |
-| Request a test | `/request` | Server action into Postgres. **With no `DATABASE_URL` it refuses** and offers a prefilled GitHub issue instead. |
+| Request a test | `/request` | Working. Checks the fields, then opens a public issue on this repo with every answer filled in. Nothing is sent until the visitor submits it on GitHub. |
 | README badge | `/badge/[slug]` (SVG) | Working; the text says "simulated" until Season 1 |
 | GitHub Action (self-reported badge) | `action.yml` | **Stub.** Fails with a clear message: the harness ships in Phase 1. |
 | Share images, icons, 404, robots | | Working. `robots.txt` disallows everything while data is simulated. |
@@ -30,14 +30,19 @@ The harness (sandboxed runs, transcripts, object storage) is not part of this re
 ## Decisions
 
 - **Name:** Skill Receipts (`skillreceipts`), the PRD's working name. It says what the site publishes. The domain `skillreceipts.dev` is not bought; the site runs on `skillreceipts.vercel.app`.
-- **Stack:** Next.js 16 app router, TypeScript, shadcn/ui on Base UI, Tailwind 4, Postgres through `postgres.js` with no ORM. Pages are server-rendered from the stats engine, which matches the PRD's "static site generated from the results store".
+- **Stack:** Next.js 16 app router, TypeScript, shadcn/ui on Base UI, Tailwind 4, and no database. Pages are server-rendered from the stats engine, which matches the PRD's "static site generated from the results store".
 - **Simulated data instead of empty pages.** A receipt with no numbers can't be checked. The simulation's assumed effects (`TRUTH` in `lib/sim/generate.ts`) are chosen so every verdict appears somewhere; they are not predictions about real skills, and every surface says so.
 - **Statistics as the PRD specifies:** per-task paired differences (5 repeats clustered by task), t intervals, Holm adjustment within each skill and setup, MDE at 80% power, guards at the unadjusted 95% level.
 - **The harmful rule also requires the interval to exclude zero.** Read literally ("success drops more than 5 points, with the interval's low end below −5"), a skill with no effect is stamped harmful about one time in six. Explained on `/methodology#verdicts` and in `lib/stats/engine.ts`.
 - **Placebo-for-every-claim.** The PRD lets placebos run only on primary-claim families to save money; the simulation runs them everywhere, so the "vs. placebo" line is always present. Real Season 1 may drop some, and those rows will say "no placebo run".
 - **List prices are placeholders** ($3 / $3.75 / $0.30 / $15 per million tokens, labelled as such on every cost panel) until the two setups' real prices are pinned.
 - **Verified badges only.** The self-reported badge needs the Action, which needs the harness, so it isn't served.
-- **Requests are private.** `test_requests` has row-level security on and no policies, so the Supabase public API can't read contact details; only the server's database role writes.
+- **Test requests are public GitHub issues, a deviation from the PRD.** The PRD has the request form save to a database. On 2026-12-02 Brandon chose public GitHub issues instead, because they're free and public and nothing has to be paused; the Supabase free tier is full. This is the permanent request path, not a fallback.
+  - The form checks the fields, then opens the issue form [`.github/ISSUE_TEMPLATE/test-request.yml`](.github/ISSUE_TEMPLATE/test-request.yml) with each field filled in by its id. Nothing is sent until the visitor submits the issue on GitHub, so they need a GitHub account.
+  - The issue form applies the `test-request` label itself. A `labels=` parameter in the link would be ignored for anyone without triage access.
+  - There's no contact field. The account that opens the issue is the contact, and anything typed into the form is public. Replies arrive on the issue as comments: the claim card, the author's check of its wording, and the results 7 days before the receipt publishes. That makes the 7-day preview public too.
+  - The claim is capped at 500 characters and the whole link at 2,500, because GitHub rejects long links. `lib/requests.ts` records the measurements.
+  - Without JavaScript the form posts to a server action that runs the same check and redirects to the same link.
 
 ## Open questions from the PRD, answered
 
@@ -53,34 +58,27 @@ The harness (sandboxed runs, transcripts, object storage) is not part of this re
 ```bash
 npm install
 npm run dev          # http://localhost:3000, no configuration needed
-npm test             # unit tests, plus database tests against local Postgres if one answers
+npm test             # unit tests
 npm run verdicts     # print every claim's verdict and intervals from the simulation
 ```
 
-With nothing configured the site serves the simulation and the request form refuses to save. To store requests, create the table and set `DATABASE_URL`:
-
-```bash
-psql "$DATABASE_URL" -f db/migrations/001_test_requests.sql
-```
-
-The database tests create and drop their own throwaway database on `postgres://localhost:5432` (override with `TEST_DATABASE_ADMIN_URL`), and skip with a warning if none answers.
+Nothing needs configuring: there's no database and no environment variable.
 
 ## Deploying
 
 Every deploy comes from a push to `main` (Vercel is git-connected). Never `vercel deploy`.
 
-**Blocked on credentials: the hosted database.** The owner's Supabase account is at the free tier's two active projects, so production runs without a database and the request form falls back to GitHub issues. To finish it, pause a project or upgrade, then:
+The request form needs the `test-request` label on this repo, because an issue form only applies labels that already exist. To recreate it:
 
 ```bash
-PW=$(openssl rand -base64 24 | tr -d '/+=')
-supabase projects create skillreceipts --org-id fyfeoigahrrlddchccbp --db-password "$PW" --region us-west-1
-# when it reads ACTIVE_HEALTHY, get the transaction pooler string (port 6543) and substitute $PW:
-TOK=$(security find-generic-password -s "Supabase CLI" -w)
-curl -s -H "Authorization: Bearer $TOK" https://api.supabase.com/v1/projects/<ref>/config/database/pooler
-psql "<pooler url>" -f db/migrations/001_test_requests.sql
-printf '%s' "<pooler url>" | vercel env add DATABASE_URL production
-git commit --allow-empty -m "Redeploy with DATABASE_URL" && git push
+gh label create test-request --repo brandon-lai/skillreceipts --color 181c21 --description "A skill nominated for testing, opened from the site's Request a test form"
 ```
+
+## What's left
+
+- **Buy `skillreceipts.dev`** (or `.org`) before announcing.
+- **The employer-policy check** on outside open-source work. Only Brandon can do it, and it comes before the repo or site is announced.
+- **The real Season 1.** Deferred by Brandon until he approves a budget. Until then there are no paid runs, the runner stays a stub (the harness isn't in this repo, and `action.yml` fails on purpose), and every page serves the simulation.
 
 ## GitHub Action
 
