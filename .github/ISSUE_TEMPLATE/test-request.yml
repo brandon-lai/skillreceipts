@@ -10,7 +10,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Everything on this issue is public. Replies arrive here as comments: the claim card we draft from your quote, the author's check of its wording, and the results 7 days before the receipt publishes.
+        Everything on this issue is public. Updates about the request arrive here as comments: the claim card we draft from your quote, the author's check of its wording, and a link to the receipt once it publishes. If you didn't write the skill, the claim-card comment @-mentions its author or maintainer, so GitHub notifies them.
+
+        Results stay off this issue. The skill's author is invited, with read access, to a private repository holding the draft receipt, 7 days before it publishes.
   - type: input
     id: skill-name
     attributes:

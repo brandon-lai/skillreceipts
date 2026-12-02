@@ -27,7 +27,7 @@ const PRINCIPLES: [string, string][] = [
   ["Natural use", "Skills trigger the way their README describes. Every run records whether the skill loaded, and results report all runs plus the loaded-only split."],
   ["Full cost", "Every token type at list price: uncached input, cache writes, cache reads and output."],
   ["Fixed limits", "Each run has a wall-clock cap and a dollar cap per task family. Hitting a cap counts as a failure."],
-  ["Right of reply", "Authors see results 7 days before publication, and their response is linked on the receipt page."],
+  ["Right of reply", "Authors see results privately 7 days before publication, and their response is linked on the receipt page."],
 ]
 
 const H2 = "font-condensed scroll-mt-6 border-b-8 border-ink pb-2 text-[31px] leading-tight font-extrabold tracking-[-0.02em]"

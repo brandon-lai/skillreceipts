@@ -315,7 +315,7 @@ export function ReceiptView({ skill, setup }: { skill: Skill; setup: Setup }) {
               Author response
             </h2>
             <p className="mt-2 rounded-xl bg-well p-4 text-[15px]">
-              No response yet. Authors see results 7 days before publication, and their reply is linked here in full.
+              No response yet. Authors see results privately 7 days before publication, and their reply is linked here in full.
             </p>
           </section>
 
